@@ -13,10 +13,10 @@ stages:
     is_completed: true
   - id: 767
     step: 11720
-    is_completed: false
+    is_completed: true
   - id: 768
     step: 11721
-    is_completed: false
+    is_completed: true
   - id: 769
     step: 11722
     is_completed: false

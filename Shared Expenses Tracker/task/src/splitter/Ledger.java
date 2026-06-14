@@ -1,5 +1,8 @@
 package splitter;
 
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -7,23 +10,33 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+@Service
 public class Ledger {
 
     public enum BalanceType {
         OPEN, CLOSE
     }
 
-    private final List<Transaction> transactions = new ArrayList<>();
+    private final TransactionRepository repository;
+
+    public Ledger(TransactionRepository repository) {
+        this.repository = repository;
+    }
 
     public void add(LocalDate date, String debtor, String creditor, BigDecimal amount) {
-        transactions.add(new Transaction(date, debtor, creditor, amount));
+        repository.save(new Transaction(date, debtor, creditor, amount));
+    }
+
+    @Transactional
+    public void writeOff(LocalDate date) {
+        repository.deleteByDateLessThanEqual(date);
     }
 
     public String balance(LocalDate date, BalanceType type) {
         LocalDate cutoff = type == BalanceType.OPEN ? date.withDayOfMonth(1) : date.plusDays(1);
 
         Map<String, BigDecimal> net = new HashMap<>();
-        for (Transaction transaction : transactions) {
+        for (Transaction transaction : repository.findAll()) {
             if (!transaction.getDate().isBefore(cutoff)) {
                 continue;
             }

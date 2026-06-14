@@ -180,3 +180,69 @@ Diana owes Elon 1.78
 Group is empty
 > exit
 ```
+
+## Stage 4 — Secret Santa
+
+The program is now a Spring Boot console application. Groups and money
+operations (`borrow`/`repay`/`purchase`/`cashBack`) are stored in an H2 file
+database (`Shared Expenses Tracker/testDB.mv.db`), so all data persists across
+separate runs of the program.
+
+### Commands
+
+- `secretSanta GROUPNAME` — print a random gift-giving assignment for the
+  group: one `"X gift to Y"` line per member, sorted by the gift-giver. No one
+  gives a gift to themselves (for groups larger than 1 person), and gift pairs
+  are never reciprocal (for groups larger than 2 people). `Unknown group` if
+  the group doesn't exist; `Group is empty` if it has no members.
+- `[date] cashBack Person itemName amount (list of [+|-] names | GROUPS)` —
+  the reverse of `purchase`: `Person` ends up owing each member of the
+  resulting set their share of `amount` (split the same way as `purchase`,
+  i.e. evenly to 2 decimal places, with any remaining cents added one-by-one
+  to the first members in alphabetical order). Think of it as a purchase with
+  a negative value — the cashback is a commitment to repay, settled later with
+  `repay`.
+- `[date] writeOff` — delete all stored borrow/repay/purchase/cashBack
+  operations dated on or before `date` (default: today).
+
+`help` now lists `balance, borrow, cashBack, exit, group, help, purchase,
+repay, secretSanta, writeOff`.
+
+### Examples
+
+```
+> group create SOMESANTAGROUP (Gordon, Bob, Ann, Chuck, Elon, Diana, Foxy)
+> secretSanta SOMESANTAGROUP
+Ann gift to Gordon
+Bob gift to Foxy
+Chuck gift to Diana
+Diana gift to Ann
+Elon gift to Bob
+Foxy gift to Elon
+Gordon gift to Chuck
+```
+
+```
+> borrow Ann Bob 1.00
+> 3030.03.30 purchase Bob coffee 3.50 (Bob, Ann)
+> writeOff
+> balance close
+No repayments
+> 3030.03.30 balance close
+Ann owes Bob 1.75
+> 3030.03.30 writeOff
+> 3030.03.30 balance close
+No repayments
+```
+
+```
+> group create TEAM (Bob, Ann, Frank, Chuck, Elon, Diana)
+> 2020.12.25 cashBack YourCompany secretSantaGift 24.00 (TEAM)
+> 2020.12.25 balance close
+YourCompany owes Ann 4.00
+YourCompany owes Bob 4.00
+YourCompany owes Chuck 4.00
+YourCompany owes Diana 4.00
+YourCompany owes Elon 4.00
+YourCompany owes Frank 4.00
+```

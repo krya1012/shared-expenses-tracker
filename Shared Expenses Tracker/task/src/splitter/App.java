@@ -1,30 +1,43 @@
 package splitter;
 
+import org.springframework.boot.CommandLineRunner;
+import org.springframework.stereotype.Component;
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Scanner;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
 
-public class App {
+@Component
+public class App implements CommandLineRunner {
 
     private static final String UNKNOWN_COMMAND = "Unknown command. Print help to show commands list";
     private static final String ILLEGAL_ARGUMENTS = "Illegal command arguments";
     private static final String UNKNOWN_GROUP = "Unknown group";
+    private static final String GROUP_IS_EMPTY = "Group is empty";
     private static final Pattern DATE_PATTERN = Pattern.compile("\\d{4}\\.\\d{2}\\.\\d{2}");
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("yyyy.MM.dd");
 
-    private final Ledger ledger = new Ledger();
-    private final GroupRegistry groups = new GroupRegistry();
+    private final Ledger ledger;
+    private final GroupRegistry groups;
 
-    public void run() {
+    public App(Ledger ledger, GroupRegistry groups) {
+        this.ledger = ledger;
+        this.groups = groups;
+    }
+
+    @Override
+    public void run(String... args) {
         Scanner scanner = new Scanner(System.in);
         while (scanner.hasNextLine()) {
             String line = scanner.nextLine().trim();
@@ -84,6 +97,12 @@ public class App {
                 return group(args);
             case purchase:
                 return purchase(date, args);
+            case cashback:
+                return cashBack(date, args);
+            case secretsanta:
+                return secretSanta(args);
+            case writeoff:
+                return writeOff(date, args);
             default:
                 return UNKNOWN_COMMAND;
         }
@@ -185,7 +204,7 @@ public class App {
             }
             Set<String> members = groups.get(groupName);
             if (members.isEmpty()) {
-                return "Group is empty";
+                return GROUP_IS_EMPTY;
             }
             return String.join("\n", members);
         }
@@ -241,24 +260,97 @@ public class App {
 
         Set<String> members = evaluateExpression(args, 3);
         if (members.isEmpty()) {
-            return "Group is empty";
+            return GROUP_IS_EMPTY;
         }
 
-        BigDecimal count = BigDecimal.valueOf(members.size());
-        BigDecimal baseShare = amount.divide(count, 2, RoundingMode.FLOOR);
-        BigDecimal remainder = amount.subtract(baseShare.multiply(count));
-        int remainderCents = remainder.movePointRight(2).intValueExact();
+        List<BigDecimal> shares = splitShares(amount, members.size());
 
         int i = 0;
         for (String member : members) {
-            BigDecimal share = i < remainderCents ? baseShare.add(new BigDecimal("0.01")) : baseShare;
             if (!member.equals(person)) {
-                ledger.add(date, member, person, share);
+                ledger.add(date, member, person, shares.get(i));
             }
             i++;
         }
 
         return "";
+    }
+
+    private String cashBack(LocalDate date, String[] args) {
+        if (args.length < 4) {
+            return ILLEGAL_ARGUMENTS;
+        }
+
+        String person = args[0];
+        BigDecimal amount = parseAmount(args[2]);
+        if (amount == null) {
+            return ILLEGAL_ARGUMENTS;
+        }
+
+        Set<String> members = evaluateExpression(args, 3);
+        if (members.isEmpty()) {
+            return GROUP_IS_EMPTY;
+        }
+
+        List<BigDecimal> shares = splitShares(amount, members.size());
+
+        int i = 0;
+        for (String member : members) {
+            if (!member.equals(person)) {
+                ledger.add(date, person, member, shares.get(i));
+            }
+            i++;
+        }
+
+        return "";
+    }
+
+    private String secretSanta(String[] args) {
+        if (args.length != 1) {
+            return ILLEGAL_ARGUMENTS;
+        }
+
+        String groupName = args[0];
+        if (!groups.exists(groupName)) {
+            return UNKNOWN_GROUP;
+        }
+
+        List<String> members = new ArrayList<>(groups.get(groupName));
+        if (members.isEmpty()) {
+            return GROUP_IS_EMPTY;
+        }
+
+        Collections.shuffle(members);
+
+        List<String> lines = new ArrayList<>();
+        for (int i = 0; i < members.size(); i++) {
+            lines.add(members.get(i) + " gift to " + members.get((i + 1) % members.size()));
+        }
+
+        lines.sort(String::compareTo);
+        return String.join("\n", lines);
+    }
+
+    private String writeOff(LocalDate date, String[] args) {
+        if (args.length != 0) {
+            return ILLEGAL_ARGUMENTS;
+        }
+
+        ledger.writeOff(date);
+        return "";
+    }
+
+    private List<BigDecimal> splitShares(BigDecimal amount, int count) {
+        BigDecimal divisor = BigDecimal.valueOf(count);
+        BigDecimal baseShare = amount.divide(divisor, 2, RoundingMode.FLOOR);
+        BigDecimal remainder = amount.subtract(baseShare.multiply(divisor));
+        int remainderCents = remainder.movePointRight(2).intValueExact();
+
+        List<BigDecimal> shares = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            shares.add(i < remainderCents ? baseShare.add(new BigDecimal("0.01")) : baseShare);
+        }
+        return shares;
     }
 
     private BigDecimal parseAmount(String value) {

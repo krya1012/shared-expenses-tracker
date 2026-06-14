@@ -6,6 +6,14 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- Stage 4 ("Secret Santa"): the program is now a Spring Boot console
+  application backed by an H2 file database, so groups and money operations
+  persist across separate runs. New commands: `secretSanta GROUPNAME` (prints
+  a random, non-reciprocal, no-self-gift assignment of group members),
+  `[date] cashBack Person itemName amount (list of [+|-] names | GROUPS)` (the
+  reverse of `purchase` — `Person` ends up owing each member their share), and
+  `[date] writeOff` (deletes all stored money operations dated on/before
+  `date`, default today).
 - Stage 3 ("Happy birthday"): `group add`/`group remove` for modifying
   existing groups, and an expression syntax `(list of [+|-] names | GROUPS)`
   for `group create`/`add`/`remove` and `purchase` — entries may be person

@@ -1,32 +1,48 @@
 package splitter;
 
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import java.util.Collection;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 
+@Service
+@Transactional
 public class GroupRegistry {
 
-    private final Map<String, Set<String>> groups = new HashMap<>();
+    private final GroupRepository repository;
+
+    public GroupRegistry(GroupRepository repository) {
+        this.repository = repository;
+    }
 
     public void create(String name, Collection<String> members) {
-        groups.put(name, new TreeSet<>(members));
+        GroupEntity entity = repository.findById(name).orElseGet(() -> new GroupEntity(name));
+        entity.getMembers().clear();
+        entity.getMembers().addAll(members);
+        repository.save(entity);
     }
 
     public void add(String name, Collection<String> members) {
-        groups.get(name).addAll(members);
+        GroupEntity entity = repository.findById(name).orElseThrow();
+        entity.getMembers().addAll(members);
+        repository.save(entity);
     }
 
     public void remove(String name, Collection<String> members) {
-        groups.get(name).removeAll(members);
+        GroupEntity entity = repository.findById(name).orElseThrow();
+        entity.getMembers().removeAll(members);
+        repository.save(entity);
     }
 
     public boolean exists(String name) {
-        return groups.containsKey(name);
+        return repository.existsById(name);
     }
 
     public Set<String> get(String name) {
-        return groups.get(name);
+        return repository.findById(name)
+                .map(entity -> (Set<String>) new TreeSet<>(entity.getMembers()))
+                .orElse(Set.of());
     }
 }

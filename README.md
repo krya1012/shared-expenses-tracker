@@ -120,3 +120,63 @@ Bob owes Elon 4.17
 Chuck owes Elon 4.16
 > exit
 ```
+
+## Stage 3 — Happy birthday
+
+Groups can now be built from an expression, not just a plain list of names,
+and can be modified after creation.
+
+### Commands
+
+- `group create GROUPNAME (list of [+|-] names | GROUPS)` — (re)define a group.
+  If a group with this name already exists, it is replaced. The group name
+  must be UPPERCASE, otherwise `Illegal command arguments` is printed. The
+  list may be empty, producing an empty group.
+- `group add GROUPNAME (list of [+|-] names | GROUPS)` — add the evaluated
+  names to an existing group. `Unknown group` if it doesn't exist.
+- `group remove GROUPNAME (list of [+|-] names | GROUPS)` — remove the
+  evaluated names from an existing group. `Unknown group` if it doesn't exist.
+- `group show GROUPNAME` — print the group's members, one per line, sorted. If
+  the group doesn't exist, prints `Unknown group`. If it exists but has no
+  members, prints `Group is empty`.
+- `[date] purchase Person itemName amount (list of [+|-] names | GROUPS)` —
+  same as before, but the target can be any such expression. If it evaluates
+  to no one, prints `Group is empty`.
+
+### The `(list of [+|-] names | GROUPS)` expression
+
+Each comma-separated entry may be a person's name or the name of an existing
+group (groups expand to their current members), optionally prefixed with `+`
+or `-`:
+
+- entries with `+` or no sign are collected into an *additions* set
+- entries with `-` are collected into a *removals* set
+- the expression evaluates to *additions minus removals*
+
+The resulting set of people is then applied to the command: it becomes the
+group's members for `create`, is added to the group for `add`, is removed
+from the group for `remove`, or is the set of people splitting a `purchase`.
+
+### Example
+
+```
+> group create GIRLS (Ann, Diana)
+> group create TEAM (+Bob, GIRLS, -Frank, Chuck)
+> group show TEAM
+Ann
+Bob
+Chuck
+Diana
+> 2020.10.20 purchase Diana flowers 15.65 (TEAM, Elon, -GIRLS)
+> 2020.10.21 purchase Elon ChuckBirthdayGift 20.99 (TEAM, -Chuck)
+> balance close
+Ann owes Elon 7.00
+Bob owes Diana 5.22
+Bob owes Elon 7.00
+Chuck owes Diana 5.22
+Diana owes Elon 1.78
+> group create SOMEGROUP (Bob, -Bob)
+> group show SOMEGROUP
+Group is empty
+> exit
+```

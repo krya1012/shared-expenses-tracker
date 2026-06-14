@@ -6,6 +6,13 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- Stage 3 ("Happy birthday"): `group add`/`group remove` for modifying
+  existing groups, and an expression syntax `(list of [+|-] names | GROUPS)`
+  for `group create`/`add`/`remove` and `purchase` — entries may be person
+  names or other group names, optionally prefixed with `+` (add) or `-`
+  (remove), and groups expand to their current members. Re-creating a group
+  with an existing name replaces it. Groups can be empty; `group show` and
+  `purchase` print `Group is empty` in that case.
 - Stage 2 ("Gift groups"): `group create`/`group show` commands for managing
   named groups of people, and `[date] purchase Person itemName amount
   (GROUP)` to split a purchase evenly among a group's members (spreading any

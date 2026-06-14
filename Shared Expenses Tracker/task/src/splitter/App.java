@@ -5,10 +5,12 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
-import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.List;
 import java.util.Scanner;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.regex.Pattern;
 
 public class App {
@@ -157,12 +159,23 @@ public class App {
                 return ILLEGAL_ARGUMENTS;
             }
 
-            List<String> members = parseMembers(args);
-            if (members.isEmpty()) {
-                return ILLEGAL_ARGUMENTS;
-            }
+            groups.create(groupName, evaluateExpression(args, 2));
+            return "";
+        }
 
-            groups.create(groupName, members);
+        if (subcommand.equalsIgnoreCase("add")) {
+            if (!groups.exists(groupName)) {
+                return UNKNOWN_GROUP;
+            }
+            groups.add(groupName, evaluateExpression(args, 2));
+            return "";
+        }
+
+        if (subcommand.equalsIgnoreCase("remove")) {
+            if (!groups.exists(groupName)) {
+                return UNKNOWN_GROUP;
+            }
+            groups.remove(groupName, evaluateExpression(args, 2));
             return "";
         }
 
@@ -170,32 +183,53 @@ public class App {
             if (!groups.exists(groupName)) {
                 return UNKNOWN_GROUP;
             }
-            return String.join("\n", groups.get(groupName));
+            Set<String> members = groups.get(groupName);
+            if (members.isEmpty()) {
+                return "Group is empty";
+            }
+            return String.join("\n", members);
         }
 
         return ILLEGAL_ARGUMENTS;
     }
 
-    private List<String> parseMembers(String[] args) {
-        if (args.length < 3) {
-            return List.of();
+    private Set<String> evaluateExpression(String[] args, int startIndex) {
+        Set<String> additions = new TreeSet<>();
+        Set<String> removals = new TreeSet<>();
+
+        if (startIndex >= args.length) {
+            return additions;
         }
 
-        String joined = String.join(" ", Arrays.copyOfRange(args, 2, args.length));
+        String joined = String.join(" ", Arrays.copyOfRange(args, startIndex, args.length));
         joined = joined.replace("(", "").replace(")", "");
 
-        List<String> members = new ArrayList<>();
-        for (String name : joined.split(",")) {
-            String trimmed = name.trim();
-            if (!trimmed.isEmpty()) {
-                members.add(trimmed);
+        for (String entry : joined.split(",")) {
+            String trimmed = entry.trim();
+            if (trimmed.isEmpty()) {
+                continue;
+            }
+
+            boolean negative = trimmed.startsWith("-");
+            if (negative || trimmed.startsWith("+")) {
+                trimmed = trimmed.substring(1);
+            }
+
+            Collection<String> names = groups.exists(trimmed) ? groups.get(trimmed) : List.of(trimmed);
+
+            if (negative) {
+                removals.addAll(names);
+            } else {
+                additions.addAll(names);
             }
         }
-        return members;
+
+        additions.removeAll(removals);
+        return additions;
     }
 
     private String purchase(LocalDate date, String[] args) {
-        if (args.length != 4) {
+        if (args.length < 4) {
             return ILLEGAL_ARGUMENTS;
         }
 
@@ -205,28 +239,23 @@ public class App {
             return ILLEGAL_ARGUMENTS;
         }
 
-        String groupToken = args[3];
-        if (!groupToken.startsWith("(") || !groupToken.endsWith(")")) {
-            return ILLEGAL_ARGUMENTS;
-        }
-        String groupName = groupToken.substring(1, groupToken.length() - 1);
-
-        if (!groups.exists(groupName)) {
-            return UNKNOWN_GROUP;
+        Set<String> members = evaluateExpression(args, 3);
+        if (members.isEmpty()) {
+            return "Group is empty";
         }
 
-        List<String> members = groups.get(groupName);
         BigDecimal count = BigDecimal.valueOf(members.size());
         BigDecimal baseShare = amount.divide(count, 2, RoundingMode.FLOOR);
         BigDecimal remainder = amount.subtract(baseShare.multiply(count));
         int remainderCents = remainder.movePointRight(2).intValueExact();
 
-        for (int i = 0; i < members.size(); i++) {
-            String member = members.get(i);
+        int i = 0;
+        for (String member : members) {
             BigDecimal share = i < remainderCents ? baseShare.add(new BigDecimal("0.01")) : baseShare;
             if (!member.equals(person)) {
                 ledger.add(date, member, person, share);
             }
+            i++;
         }
 
         return "";

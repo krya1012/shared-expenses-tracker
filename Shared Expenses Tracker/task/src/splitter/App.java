@@ -25,6 +25,7 @@ public class App implements CommandLineRunner {
     private static final String ILLEGAL_ARGUMENTS = "Illegal command arguments";
     private static final String UNKNOWN_GROUP = "Unknown group";
     private static final String GROUP_IS_EMPTY = "Group is empty";
+    private static final String GROUP_NOT_EXIST = "Group does not exist";
     private static final Pattern DATE_PATTERN = Pattern.compile("\\d{4}\\.\\d{2}\\.\\d{2}");
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("yyyy.MM.dd");
 
@@ -149,20 +150,51 @@ public class App implements CommandLineRunner {
 
     private String balance(LocalDate date, String[] args) {
         Ledger.BalanceType type = Ledger.BalanceType.CLOSE;
+        int idx = 0;
 
-        if (args.length == 1) {
-            if (args[0].equalsIgnoreCase("open")) {
-                type = Ledger.BalanceType.OPEN;
-            } else if (args[0].equalsIgnoreCase("close")) {
-                type = Ledger.BalanceType.CLOSE;
-            } else {
-                return ILLEGAL_ARGUMENTS;
-            }
-        } else if (args.length > 1) {
-            return ILLEGAL_ARGUMENTS;
+        if (idx < args.length && args[idx].equalsIgnoreCase("open")) {
+            type = Ledger.BalanceType.OPEN;
+            idx++;
+        } else if (idx < args.length && args[idx].equalsIgnoreCase("close")) {
+            type = Ledger.BalanceType.CLOSE;
+            idx++;
         }
 
-        return ledger.balance(date, type);
+        Set<String> filter = null;
+        if (idx < args.length) {
+            String error = checkGroupReferences(args, idx);
+            if (error != null) {
+                return error;
+            }
+            filter = evaluateExpression(args, idx);
+            if (filter.isEmpty()) {
+                return GROUP_IS_EMPTY;
+            }
+        }
+
+        return ledger.balance(date, type, filter);
+    }
+
+    private String checkGroupReferences(String[] args, int startIndex) {
+        String joined = String.join(" ", Arrays.copyOfRange(args, startIndex, args.length));
+        joined = joined.replace("(", "").replace(")", "");
+
+        for (String entry : joined.split(",")) {
+            String trimmed = entry.trim();
+            if (trimmed.isEmpty()) {
+                continue;
+            }
+
+            if (trimmed.startsWith("+") || trimmed.startsWith("-")) {
+                trimmed = trimmed.substring(1);
+            }
+
+            if (trimmed.equals(trimmed.toUpperCase()) && !groups.exists(trimmed)) {
+                return GROUP_NOT_EXIST;
+            }
+        }
+
+        return null;
     }
 
     private String group(String[] args) {

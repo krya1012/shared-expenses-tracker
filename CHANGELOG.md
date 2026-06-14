@@ -6,6 +6,12 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- Stage 5 ("Party time"): `[date] balance [open|close] (list of [+|-] names |
+  GROUPS)` — the `balance` command now accepts an optional filter expression;
+  only repayment lines where both people are in the evaluated set are
+  printed. Prints `Group is empty` if the expression evaluates to no one, or
+  `Group does not exist` if an entry looks like a group name (UPPERCASE) but
+  was never created.
 - Stage 4 ("Secret Santa"): the program is now a Spring Boot console
   application backed by an H2 file database, so groups and money operations
   persist across separate runs. New commands: `secretSanta GROUPNAME` (prints

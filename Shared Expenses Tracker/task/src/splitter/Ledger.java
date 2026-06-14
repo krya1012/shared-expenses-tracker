@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @Service
 public class Ledger {
@@ -32,7 +33,7 @@ public class Ledger {
         repository.deleteByDateLessThanEqual(date);
     }
 
-    public String balance(LocalDate date, BalanceType type) {
+    public String balance(LocalDate date, BalanceType type, Set<String> filter) {
         LocalDate cutoff = type == BalanceType.OPEN ? date.withDayOfMonth(1) : date.plusDays(1);
 
         Map<String, BigDecimal> net = new HashMap<>();
@@ -57,6 +58,9 @@ public class Ledger {
                 continue;
             }
             String[] pair = entry.getKey().split(" ");
+            if (filter != null && !(filter.contains(pair[0]) && filter.contains(pair[1]))) {
+                continue;
+            }
             if (value.compareTo(BigDecimal.ZERO) > 0) {
                 lines.add(pair[0] + " owes " + pair[1] + " " + value.toPlainString());
             } else {

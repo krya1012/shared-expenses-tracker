@@ -1,0 +1,11 @@
+type: edu
+custom_name: Happy birthday!
+files:
+  - name: src/splitter/Main.java
+    visible: true
+    learner_created: false
+  - name: test/SharedBillsSplitterTestStage3.java
+    learner_created: false
+feedback_link: https://hyperskill.org/projects/142/stages/767/implement#comment
+status: Unchecked
+record: -1

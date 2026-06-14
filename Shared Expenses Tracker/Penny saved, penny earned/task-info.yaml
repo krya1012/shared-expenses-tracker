@@ -1,0 +1,10 @@
+type: edu
+files:
+  - name: src/splitter/Main.java
+    visible: true
+    learner_created: false
+  - name: test/SharedBillsSplitterTestStage6.java
+    learner_created: false
+feedback_link: https://hyperskill.org/projects/142/stages/770/implement#comment
+status: Unchecked
+record: -1

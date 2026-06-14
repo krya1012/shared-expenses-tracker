@@ -1,5 +1,6 @@
 package splitter;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 public class Transaction {
@@ -7,9 +8,9 @@ public class Transaction {
     private final LocalDate date;
     private final String debtor;
     private final String creditor;
-    private final long amount;
+    private final BigDecimal amount;
 
-    public Transaction(LocalDate date, String debtor, String creditor, long amount) {
+    public Transaction(LocalDate date, String debtor, String creditor, BigDecimal amount) {
         this.date = date;
         this.debtor = debtor;
         this.creditor = creditor;
@@ -28,7 +29,7 @@ public class Transaction {
         return creditor;
     }
 
-    public long getAmount() {
+    public BigDecimal getAmount() {
         return amount;
     }
 }

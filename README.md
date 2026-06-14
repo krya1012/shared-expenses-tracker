@@ -73,3 +73,50 @@ Bob owes Ann 5
 No repayments
 > exit
 ```
+
+## Stage 2 — Gift groups
+
+Money amounts are now decimals (e.g. `4.99`) and are always displayed with two
+decimal places (e.g. `5.00`, `4.17`).
+
+### Commands
+
+- `group create GROUPNAME (list of names)` — define a group of people. The
+  group name must be UPPERCASE, otherwise `Illegal command arguments` is
+  printed.
+- `group show GROUPNAME` — print the group's members, one per line, sorted. If
+  the group doesn't exist, prints `Unknown group`.
+- `[date] purchase Person itemName amount (GROUP)` — Person paid `amount` for
+  `itemName` on behalf of everyone in `GROUP`. The amount is split evenly among
+  the group's members (to 2 decimal places); if it doesn't divide evenly, the
+  remaining cents are added one-by-one to the first members in alphabetical
+  order. Every member of the group except Person ends up owing Person their
+  share.
+
+`help` now lists `balance, borrow, exit, group, help, purchase, repay`.
+
+### Example
+
+```
+> group create BOYS (Elon, Bob, Chuck)
+> group show NOTCREATEDGROUP
+Unknown group
+> group show BOYS
+Bob
+Chuck
+Elon
+> group create COFFEETEAM (Ann, Bob)
+> purchase Bob coffee 10 (COFFEETEAM)
+> balance close
+Ann owes Bob 5.00
+> repay Ann Bob 5.00
+> balance close
+No repayments
+> group create FRIENDS (Ann, Bob, Chuck)
+> purchase Elon chocolate 12.50 (FRIENDS)
+> balance close
+Ann owes Elon 4.17
+Bob owes Elon 4.17
+Chuck owes Elon 4.16
+> exit
+```

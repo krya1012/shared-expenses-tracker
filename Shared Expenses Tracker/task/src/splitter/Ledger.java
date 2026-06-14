@@ -1,5 +1,6 @@
 package splitter;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -14,14 +15,14 @@ public class Ledger {
 
     private final List<Transaction> transactions = new ArrayList<>();
 
-    public void add(LocalDate date, String debtor, String creditor, long amount) {
+    public void add(LocalDate date, String debtor, String creditor, BigDecimal amount) {
         transactions.add(new Transaction(date, debtor, creditor, amount));
     }
 
     public String balance(LocalDate date, BalanceType type) {
         LocalDate cutoff = type == BalanceType.OPEN ? date.withDayOfMonth(1) : date.plusDays(1);
 
-        Map<String, Long> net = new HashMap<>();
+        Map<String, BigDecimal> net = new HashMap<>();
         for (Transaction transaction : transactions) {
             if (!transaction.getDate().isBefore(cutoff)) {
                 continue;
@@ -31,22 +32,22 @@ public class Ledger {
             String creditor = transaction.getCreditor();
             String first = debtor.compareTo(creditor) <= 0 ? debtor : creditor;
             String second = debtor.compareTo(creditor) <= 0 ? creditor : debtor;
-            long delta = debtor.equals(first) ? transaction.getAmount() : -transaction.getAmount();
+            BigDecimal delta = debtor.equals(first) ? transaction.getAmount() : transaction.getAmount().negate();
 
-            net.merge(first + " " + second, delta, Long::sum);
+            net.merge(first + " " + second, delta, BigDecimal::add);
         }
 
         List<String> lines = new ArrayList<>();
-        for (Map.Entry<String, Long> entry : net.entrySet()) {
-            long value = entry.getValue();
-            if (value == 0) {
+        for (Map.Entry<String, BigDecimal> entry : net.entrySet()) {
+            BigDecimal value = entry.getValue();
+            if (value.compareTo(BigDecimal.ZERO) == 0) {
                 continue;
             }
             String[] pair = entry.getKey().split(" ");
-            if (value > 0) {
-                lines.add(pair[0] + " owes " + pair[1] + " " + value);
+            if (value.compareTo(BigDecimal.ZERO) > 0) {
+                lines.add(pair[0] + " owes " + pair[1] + " " + value.toPlainString());
             } else {
-                lines.add(pair[1] + " owes " + pair[0] + " " + (-value));
+                lines.add(pair[1] + " owes " + pair[0] + " " + value.negate().toPlainString());
             }
         }
 

@@ -1,4 +1,5 @@
-.gradle/
-build/
-.idea/
-.claude/settings.local.json
+*
+!.gitignore
+!*/
+!*.java
+!*.md

@@ -301,3 +301,33 @@ Diana owes Elon 6.98
 Diana owes Frank 6.11
 Elon owes Ann 0.60
 ```
+
+## Stage 6 — Penny saved, penny earned
+
+### Commands
+
+- `[date] balancePerfect [open|close]` — same data as `balance [open|close]`,
+  but the repayment lines are reduced to a minimal settlement: each person's
+  net balance (total owed to them minus total owed by them) is preserved
+  exactly, while the number of `"X owes Y amount"` lines is minimized by
+  repeatedly settling the largest creditor against the largest debtor.
+  Prints `No repayments` if everyone is even.
+
+`help` now lists `balance, balancePerfect, borrow, cashBack, exit, group,
+help, purchase, repay, secretSanta, writeOff`.
+
+### Example
+
+```
+> writeOff
+> borrow Bob Chuck 100
+> borrow Chuck Diana 100
+> borrow Chuck Bob 30
+> borrow Diana Bob 100
+> balance close
+Bob owes Chuck 70.00
+Chuck owes Diana 100.00
+Diana owes Bob 100.00
+> balancePerfect close
+Chuck owes Bob 30.00
+```

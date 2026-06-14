@@ -25,7 +25,7 @@ public class App implements CommandLineRunner {
     private static final String ILLEGAL_ARGUMENTS = "Illegal command arguments";
     private static final String UNKNOWN_GROUP = "Unknown group";
     private static final String GROUP_IS_EMPTY = "Group is empty";
-    private static final String GROUP_NOT_EXIST = "Group does not exist";
+    private static final String GROUP_NOT_EXIST = "Group does not exist (Group is empty)";
     private static final Pattern DATE_PATTERN = Pattern.compile("\\d{4}\\.\\d{2}\\.\\d{2}");
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("yyyy.MM.dd");
 
@@ -94,6 +94,8 @@ public class App implements CommandLineRunner {
                 return repay(date, args);
             case balance:
                 return balance(date, args);
+            case balanceperfect:
+                return balancePerfect(date, args);
             case group:
                 return group(args);
             case purchase:
@@ -173,6 +175,24 @@ public class App implements CommandLineRunner {
         }
 
         return ledger.balance(date, type, filter);
+    }
+
+    private String balancePerfect(LocalDate date, String[] args) {
+        Ledger.BalanceType type = Ledger.BalanceType.CLOSE;
+
+        if (args.length == 1) {
+            if (args[0].equalsIgnoreCase("open")) {
+                type = Ledger.BalanceType.OPEN;
+            } else if (args[0].equalsIgnoreCase("close")) {
+                type = Ledger.BalanceType.CLOSE;
+            } else {
+                return ILLEGAL_ARGUMENTS;
+            }
+        } else if (args.length > 1) {
+            return ILLEGAL_ARGUMENTS;
+        }
+
+        return ledger.balancePerfect(date, type);
     }
 
     private String checkGroupReferences(String[] args, int startIndex) {

@@ -75,4 +75,76 @@ public class Ledger {
         lines.sort(String::compareTo);
         return String.join("\n", lines);
     }
+
+    public String balancePerfect(LocalDate date, BalanceType type) {
+        Map<String, BigDecimal> net = netBalances(date, type);
+
+        List<Balance> creditors = new ArrayList<>();
+        List<Balance> debtors = new ArrayList<>();
+        for (Map.Entry<String, BigDecimal> entry : net.entrySet()) {
+            BigDecimal value = entry.getValue();
+            if (value.compareTo(BigDecimal.ZERO) > 0) {
+                creditors.add(new Balance(entry.getKey(), value));
+            } else if (value.compareTo(BigDecimal.ZERO) < 0) {
+                debtors.add(new Balance(entry.getKey(), value.negate()));
+            }
+        }
+
+        creditors.sort((a, b) -> b.amount.compareTo(a.amount));
+        debtors.sort((a, b) -> b.amount.compareTo(a.amount));
+
+        List<String> lines = new ArrayList<>();
+        int i = 0;
+        int j = 0;
+        while (i < debtors.size() && j < creditors.size()) {
+            Balance debtor = debtors.get(i);
+            Balance creditor = creditors.get(j);
+            BigDecimal amount = debtor.amount.min(creditor.amount);
+
+            lines.add(debtor.name + " owes " + creditor.name + " " + amount.toPlainString());
+
+            debtor.amount = debtor.amount.subtract(amount);
+            creditor.amount = creditor.amount.subtract(amount);
+
+            if (debtor.amount.signum() == 0) {
+                i++;
+            }
+            if (creditor.amount.signum() == 0) {
+                j++;
+            }
+        }
+
+        if (lines.isEmpty()) {
+            return "No repayments";
+        }
+
+        lines.sort(String::compareTo);
+        return String.join("\n", lines);
+    }
+
+    private Map<String, BigDecimal> netBalances(LocalDate date, BalanceType type) {
+        LocalDate cutoff = type == BalanceType.OPEN ? date.withDayOfMonth(1) : date.plusDays(1);
+
+        Map<String, BigDecimal> balances = new HashMap<>();
+        for (Transaction transaction : repository.findAll()) {
+            if (!transaction.getDate().isBefore(cutoff)) {
+                continue;
+            }
+
+            balances.merge(transaction.getDebtor(), transaction.getAmount().negate(), BigDecimal::add);
+            balances.merge(transaction.getCreditor(), transaction.getAmount(), BigDecimal::add);
+        }
+
+        return balances;
+    }
+
+    private static final class Balance {
+        private final String name;
+        private BigDecimal amount;
+
+        private Balance(String name, BigDecimal amount) {
+            this.name = name;
+            this.amount = amount;
+        }
+    }
 }

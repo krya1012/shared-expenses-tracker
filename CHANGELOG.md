@@ -6,6 +6,10 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- Stage 6 ("Penny saved, penny earned"): `[date] balancePerfect [open|close]`
+  — minimizes the number of repayment lines while preserving everyone's net
+  balance, by repeatedly settling the largest creditor against the largest
+  debtor.
 - Stage 5 ("Party time"): `[date] balance [open|close] (list of [+|-] names |
   GROUPS)` — the `balance` command now accepts an optional filter expression;
   only repayment lines where both people are in the evaluated set are

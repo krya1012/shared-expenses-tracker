@@ -2,6 +2,7 @@ package splitter;
 
 public enum Command {
     balance,
+    balanceperfect,
     borrow,
     cashback,
     exit,
